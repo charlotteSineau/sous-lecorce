@@ -41,7 +41,7 @@
   function escapeAttr(str) {
     return String(str ?? "")
       .replace(/&/g, "&")
-      .replace(/"/g, "")
+      .replace(/"/g, '"')
       .replace(/</g, "<")
       .replace(/>/g, ">");
   }
@@ -60,6 +60,18 @@
     if (!hasEligibleRequestItem()) return "";
     const el = document.getElementById("special-request-input");
     return el ? el.value.trim() : "";
+  }
+
+  function getDeliveryInfo() {
+    const el = document.getElementById("delivery-info-input");
+    return el ? el.value.trim() : "";
+  }
+
+  function buildCombinedCustomId(specialRequest, deliveryInfo) {
+    const parts = [];
+    if (specialRequest) parts.push(`Demande: ${specialRequest}`);
+    if (deliveryInfo) parts.push(`Livraison: ${deliveryInfo}`);
+    return parts.join(" | ").slice(0, 127);
   }
 
   function initPhotoShopControls() {
@@ -181,6 +193,8 @@
     cart = [];
     const noteEl = document.getElementById("special-request-input");
     if (noteEl) noteEl.value = "";
+    const deliveryEl = document.getElementById("delivery-info-input");
+    if (deliveryEl) deliveryEl.value = "";
     saveAndRenderCart();
   };
 
@@ -211,6 +225,8 @@
     const paypalContainer = document.getElementById("paypal-button-container");
     const requestWrapper = document.getElementById("special-request-wrapper");
     const requestInput = document.getElementById("special-request-input");
+    const deliveryWrapper = document.getElementById("delivery-info-wrapper");
+    const deliveryInput = document.getElementById("delivery-info-input");
     if (!badge || !container || !footer || !totalEl) return;
 
     const totalQty = cart.reduce((sum, item) => sum + (parseInt(item.qte, 10) || 0), 0);
@@ -223,11 +239,14 @@
       if (paypalContainer) paypalContainer.style.display = "none";
       if (requestWrapper) requestWrapper.style.display = "none";
       if (requestInput) requestInput.value = "";
+      if (deliveryWrapper) deliveryWrapper.style.display = "none";
+      if (deliveryInput) deliveryInput.value = "";
       return;
     }
 
     footer.style.display = "block";
     if (paypalContainer) paypalContainer.style.display = "block";
+    if (deliveryWrapper) deliveryWrapper.style.display = "block";
 
     const allowRequest = hasEligibleRequestItem();
     if (requestWrapper) {
@@ -291,6 +310,8 @@
           }
 
           const specialRequest = getSpecialRequest();
+          const deliveryInfo = getDeliveryInfo();
+          const combinedCustomId = buildCombinedCustomId(specialRequest, deliveryInfo);
           const totalStr = total.toFixed(2);
           const paypalItems = items.map((item) => ({
             name: `${item.titre} - ${item.format}`.slice(0, 127),
@@ -305,7 +326,7 @@
             purchase_units: [
               {
                 description: "Commande tirages photographiques",
-                ...(specialRequest ? { custom_id: specialRequest.slice(0, 127) } : {}),
+                ...(combinedCustomId ? { custom_id: combinedCustomId } : {}),
                 amount: {
                   currency_code: "EUR",
                   value: totalStr,
@@ -323,6 +344,7 @@
         },
         onApprove: function (data, actions) {
           const specialRequest = getSpecialRequest();
+          const deliveryInfo = getDeliveryInfo();
           const { items, total } = computeCartTotals();
 
           return actions.order.capture().then(function (details) {
@@ -335,6 +357,7 @@
               orderId: data.orderID,
               payerName,
               specialRequest,
+              deliveryInfo,
               items,
               total
             });
