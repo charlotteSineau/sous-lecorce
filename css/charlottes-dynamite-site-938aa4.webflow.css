@@ -29,7 +29,7 @@
 
 body {
   color: var(--creme);
-  background-color: black;
+  background-color: rgb(26, 25, 25);
   font-family: "Josefin Sans", sans-serif;
   font-weight: 400;
   line-height: 30px;
@@ -1352,7 +1352,6 @@ padding: 20px;
 
 
 .bloc-img {
-  gap: 20px;
   justify-content: center;
   display: flex;
   flex-direction: column;
