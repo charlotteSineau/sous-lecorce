@@ -916,13 +916,10 @@ padding: 20px;
   border-bottom: 1px solid #e4ebf3;
   padding: 140px 30px 80px;
   position: relative;
-  list-style-type : 
+  text-align: justify;
 }
 
 
-.les-photographies ul {
-  list-style-type :  "📷 ";
-}
 
 .text-block-2, .icon {
   color: #9d6638;
