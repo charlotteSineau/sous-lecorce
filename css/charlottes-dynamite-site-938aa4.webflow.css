@@ -849,13 +849,11 @@ padding: 20px;
 }
 
 .gallery-wrapper-4 {
-  gap: 50px; 
-  flex-flow: column;
-  grid-template-rows: auto;
+  display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   grid-auto-columns: 1fr;
   align-items: start;
-  display: grid;
+  gap: 24px; /* changez cette valeur pour tester */
 }
 
 .container-9 {
@@ -877,11 +875,10 @@ padding: 20px;
 }
 
 .column {
-  gap: 50px;
-  grid-template-rows: auto auto;
+  display: grid;
   grid-template-columns: 1fr;
   grid-auto-columns: 1fr;
-  display: grid;
+  row-gap: 24px !important; /* espace vertical entre les photos d'une même colonne */
 }
 
 .bouton-img {
