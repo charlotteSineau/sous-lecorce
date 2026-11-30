@@ -859,8 +859,7 @@ padding: 20px;
 }
 
 .container-9 {
-  grid-column-gap: 80px;
-  grid-row-gap: 80px;
+ 
   flex-flow: column;
   align-items: center;
   width: 90%;
