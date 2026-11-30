@@ -590,6 +590,7 @@ width: 80%; /* Largeur de 80% de la page */
   margin-top: 20%;
   font-size: 25px;
   line-height: 40px;
+  text-align: justify;
 }
 
 /* Contrôles format & ajout sur chaque photo */
