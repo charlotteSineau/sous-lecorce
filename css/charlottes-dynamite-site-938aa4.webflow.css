@@ -918,6 +918,11 @@ padding: 20px;
   position: relative;
 }
 
+.les-photographies li:marker {
+  content: "📷 ";
+  font-size: 1.1em;
+}
+  
 .text-block-2, .icon {
   color: #9d6638;
 }
