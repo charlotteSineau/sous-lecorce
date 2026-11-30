@@ -16,10 +16,10 @@
 /*fx paypal*/
 (function () {
   const FORMATS_PAR_DEFAUT = [
-    { label: "Carte postale", prix: 1 },
-    { label: "Tirage 20 × 30 cm", prix: 40 },
-    { label: "Tirage 30 × 45 cm", prix: 65 },
-    { label: "Tirage 40 × 65 cm", prix: 95 }
+    { label: "Tirage standard lustré 20 × 30 cm ", prix: 25 },
+    { label: "Tirage standard lustré 30 × 45 cm", prix: 50 },
+    { label: "Tirage d'art sur papier Fine Art Matt Smooth Photo Rag -308g- 30 × 45 cm", prix: 60 },
+    { label: "Tirage standard lustré 40 × 60 cm", prix: 80 },
   ];
 
   const CONFIG_PAR_PHOTO = {};
