@@ -850,7 +850,7 @@ padding: 20px;
 
 .gallery-wrapper-4 {
   grid-column-gap: 40px;
-  grid-row-gap: 40px;
+  grid-row-gap: 100px;
   flex-flow: column;
   grid-template-rows: auto;
   grid-template-columns: 1fr 1fr 1fr;
