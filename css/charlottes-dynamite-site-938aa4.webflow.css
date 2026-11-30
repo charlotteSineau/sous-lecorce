@@ -849,8 +849,7 @@ padding: 20px;
 }
 
 .gallery-wrapper-4 {
-  grid-column-gap: 40px;
-  grid-row-gap: 100px;
+  gap: 50px; 
   flex-flow: column;
   grid-template-rows: auto;
   grid-template-columns: 1fr 1fr 1fr;
@@ -879,7 +878,7 @@ padding: 20px;
 }
 
 .column {
-  grid-row-gap: 40px;
+gap :50px;
   grid-template-rows: auto auto;
   grid-template-columns: 1fr;
   grid-auto-columns: 1fr;
@@ -1458,14 +1457,7 @@ max-height: 600px;
 }
 
 @media screen and (min-width: 1280px) {
-  .gallery-wrapper-4 {
-    grid-column-gap: 17px;
-    grid-row-gap: 17px;
-  }
 
-  .column {
-    grid-row-gap: 17px;
-  }
 
   .section-docu {
     grid-column-gap: 80px;
@@ -1528,9 +1520,6 @@ max-height: 600px;
     margin-bottom: 40px;
   }
 
-  .gallery-wrapper-4 {
-    grid-template-columns: 1fr 1fr;
-  }
 
   .container-9, .container-10 {
     max-width: 728px;
