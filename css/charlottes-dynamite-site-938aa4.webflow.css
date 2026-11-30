@@ -877,7 +877,7 @@ padding: 20px;
 }
 
 .column {
-gap :50px;
+  gap: 50px;
   grid-template-rows: auto auto;
   grid-template-columns: 1fr;
   grid-auto-columns: 1fr;
@@ -1714,10 +1714,6 @@ width: 100%;
 
   .margin-bottom-24px {
     margin-right: 20px;
-  }
-
-  .gallery-wrapper-4 {
-    grid-template-columns: 1fr;
   }
 
   .container-9, .container-10 {
