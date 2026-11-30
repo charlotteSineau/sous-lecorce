@@ -853,11 +853,10 @@ padding: 20px;
   grid-template-columns: 1fr 1fr 1fr;
   grid-auto-columns: 1fr;
   align-items: start;
-  gap: 24px; /* changez cette valeur pour tester */
 }
 
 .container-9 {
- 
+ gap : 24px;
   flex-flow: column;
   align-items: center;
   width: 90%;
