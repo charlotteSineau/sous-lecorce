@@ -52,7 +52,12 @@
     return dernierSegment.replace(/\.[^/.]+$/, "");
   }
 
+  function hasEligibleRequestItem() {
+    return cart.some((item) => Boolean(item.allowSpecialRequest));
+  }
+
   function getSpecialRequest() {
+    if (!hasEligibleRequestItem()) return "";
     const el = document.getElementById("special-request-input");
     return el ? el.value.trim() : "";
   }
@@ -63,6 +68,7 @@
       if (bloc.querySelector(".photo-shop-controls")) return;
 
       const photoId = bloc.dataset.photoId || `photo-${idx + 1}`;
+      const allowSpecialRequest = bloc.dataset.allowRequest === "true";
       const imgEl = bloc.querySelector("img");
       const imgSrc = imgEl ? imgEl.getAttribute("src") : "";
       const srcsetOriginal = imgEl ? imgEl.getAttribute("srcset") : null;
@@ -123,7 +129,8 @@
           format: chosenFormat.label,
           prix: round2(chosenFormat.prix),
           image: chosenFormat.image || activeImgSrc,
-          qte: 1
+          qte: 1,
+          allowSpecialRequest
         });
         toggleCart(true);
       });
@@ -147,6 +154,9 @@
     const existing = cart.find((i) => i.key === item.key);
     if (existing) {
       existing.qte += 1;
+      if (item.allowSpecialRequest) {
+        existing.allowSpecialRequest = true;
+      }
     } else {
       cart.push(item);
     }
@@ -199,6 +209,8 @@
     const footer = document.getElementById("cart-footer");
     const totalEl = document.getElementById("cart-total-value");
     const paypalContainer = document.getElementById("paypal-button-container");
+    const requestWrapper = document.getElementById("special-request-wrapper");
+    const requestInput = document.getElementById("special-request-input");
     if (!badge || !container || !footer || !totalEl) return;
 
     const totalQty = cart.reduce((sum, item) => sum + (parseInt(item.qte, 10) || 0), 0);
@@ -209,11 +221,21 @@
         '<p class="cart-empty">Votre panier est vide. Sélectionnez une photo et un format pour commencer.</p>';
       footer.style.display = "none";
       if (paypalContainer) paypalContainer.style.display = "none";
+      if (requestWrapper) requestWrapper.style.display = "none";
+      if (requestInput) requestInput.value = "";
       return;
     }
 
     footer.style.display = "block";
     if (paypalContainer) paypalContainer.style.display = "block";
+
+    const allowRequest = hasEligibleRequestItem();
+    if (requestWrapper) {
+      requestWrapper.style.display = allowRequest ? "block" : "none";
+    }
+    if (!allowRequest && requestInput) {
+      requestInput.value = "";
+    }
 
     const { items, total } = computeCartTotals();
 
