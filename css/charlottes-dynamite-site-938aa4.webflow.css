@@ -918,7 +918,7 @@ padding: 20px;
   position: relative;
 }
 
-.les-photographies ul li {
+ul li {
   content: "📷 ";
   font-size: 1.1em;
 }
