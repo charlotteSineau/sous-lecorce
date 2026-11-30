@@ -12,7 +12,6 @@
     }
   });
 
-
 /*fx paypal*/
 (function () {
   const FORMATS_PAR_DEFAUT = [
@@ -41,16 +40,21 @@
 
   function escapeAttr(str) {
     return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/"/g, "&quot;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
+      .replace(/&/g, "&")
+      .replace(/"/g, "")
+      .replace(/</g, "<")
+      .replace(/>/g, ">");
   }
 
   function extraireNomFichier(src) {
     if (!src) return "";
     const dernierSegment = src.split("/").pop().split("?")[0];
     return dernierSegment.replace(/\.[^/.]+$/, "");
+  }
+
+  function getSpecialRequest() {
+    const el = document.getElementById("special-request-input");
+    return el ? el.value.trim() : "";
   }
 
   function initPhotoShopControls() {
@@ -165,6 +169,8 @@
 
   window.clearCart = function () {
     cart = [];
+    const noteEl = document.getElementById("special-request-input");
+    if (noteEl) noteEl.value = "";
     saveAndRenderCart();
   };
 
@@ -262,6 +268,7 @@
             return Promise.reject(new Error("Panier vide"));
           }
 
+          const specialRequest = getSpecialRequest();
           const totalStr = total.toFixed(2);
           const paypalItems = items.map((item) => ({
             name: `${item.titre} - ${item.format}`.slice(0, 127),
@@ -276,6 +283,7 @@
             purchase_units: [
               {
                 description: "Commande tirages photographiques",
+                ...(specialRequest ? { custom_id: specialRequest.slice(0, 127) } : {}),
                 amount: {
                   currency_code: "EUR",
                   value: totalStr,
@@ -292,11 +300,23 @@
           });
         },
         onApprove: function (data, actions) {
+          const specialRequest = getSpecialRequest();
+          const { items, total } = computeCartTotals();
+
           return actions.order.capture().then(function (details) {
             const payerName =
               details && details.payer && details.payer.name && details.payer.name.given_name
                 ? details.payer.name.given_name
                 : "client";
+
+            console.log("Commande confirmée :", {
+              orderId: data.orderID,
+              payerName,
+              specialRequest,
+              items,
+              total
+            });
+
             alert(`Merci ${payerName}, votre commande a bien été réglée.`);
             window.clearCart();
             window.toggleCart(false);
@@ -324,6 +344,7 @@
     boot();
   }
 })();
+
 
 
       (() => {
