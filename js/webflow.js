@@ -13,6 +13,7 @@
   });
 
 /*fx paypal*/
+/*fx paypal + apercu 3d*/
 (function () {
   const FORMATS_PAR_DEFAUT = [
     { label: "Tirage standard lustré 20 × 30 cm ", prix: 25 },
@@ -33,6 +34,7 @@
   }
 
   let paypalRendered = false;
+  let active3DCleanup = null;
 
   function round2(num) {
     return Number(Number(num || 0).toFixed(2));
@@ -72,6 +74,246 @@
     if (specialRequest) parts.push(`Demande: ${specialRequest}`);
     if (deliveryInfo) parts.push(`Livraison: ${deliveryInfo}`);
     return parts.join(" | ").slice(0, 127);
+  }
+
+  function getPaperMaterialParams(formatLabel) {
+    const txt = String(formatLabel || "").toLowerCase();
+    const isFineArtMat =
+      txt.includes("fine art") || txt.includes("matt") || txt.includes("mat") || txt.includes("rag");
+
+    if (isFineArtMat) {
+      return {
+        roughness: 0.92,
+        metalness: 0.02
+      };
+    }
+
+    return {
+      roughness: 0.28,
+      metalness: 0.08
+    };
+  }
+
+  function applyPaperMaterial(material, formatLabel) {
+    if (!material) return;
+    const params = getPaperMaterialParams(formatLabel);
+    material.roughness = params.roughness;
+    material.metalness = params.metalness;
+    material.needsUpdate = true;
+  }
+
+  function ensure3DModal() {
+    let modal = document.getElementById("paper-3d-modal");
+    if (modal) return modal;
+
+    modal = document.createElement("div");
+    modal.id = "paper-3d-modal";
+    modal.style.cssText = [
+      "position:fixed",
+      "inset:0",
+      "background:rgba(0,0,0,0.78)",
+      "z-index:2000",
+      "display:none",
+      "align-items:center",
+      "justify-content:center",
+      "padding:20px"
+    ].join(";");
+
+    modal.innerHTML = `
+      <div style="background:#f7f1de;color:#111;border-radius:10px;max-width:680px;width:100%;padding:18px;position:relative;box-shadow:0 20px 50px rgba(0,0,0,0.45);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;">
+          <div style="flex:1;">
+            <div id="paper-3d-title" style="font-weight:700;font-size:16px;"></div>
+            <label for="paper-3d-select" style="display:block;font-size:12px;opacity:0.8;margin-top:8px;margin-bottom:4px;">
+              Type de papier / format :
+            </label>
+            <select id="paper-3d-select" style="width:100%;padding:7px 10px;border:1px solid #c8c0a8;border-radius:6px;background:#fff;color:#111;font-size:13px;"></select>
+          </div>
+          <button id="paper-3d-close" type="button" style="border:none;background:#111;color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;">Fermer</button>
+        </div>
+        <div id="paper-3d-canvas-wrap" style="width:100%;height:380px;background:#181818;border-radius:8px;overflow:hidden;cursor:grab;"></div>
+        <p style="margin:10px 0 0;font-size:12px;opacity:0.75;">Glissez pour incliner le tirage et observer les reflets selon le papier choisi.</p>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    return modal;
+  }
+
+  function openPaper3DPreview(imageUrl, title, formats = [], selectedIndex = 0, onSelectFormat = null) {
+    if (!window.THREE) {
+      alert("Three.js n'est pas chargé. Ajoutez le script Three.js avant votre JS.");
+      return;
+    }
+
+    if (typeof active3DCleanup === "function") {
+      active3DCleanup();
+      active3DCleanup = null;
+    }
+
+    const modal = ensure3DModal();
+    const titleEl = document.getElementById("paper-3d-title");
+    const selectEl = document.getElementById("paper-3d-select");
+    const wrap = document.getElementById("paper-3d-canvas-wrap");
+    const closeBtn = document.getElementById("paper-3d-close");
+
+    titleEl.textContent = title || "Aperçu 3D";
+    wrap.innerHTML = "";
+    modal.style.display = "flex";
+
+    const list = Array.isArray(formats) && formats.length > 0
+      ? formats
+      : [{ label: "Tirage standard lustré", prix: 0, image: imageUrl }];
+
+    const safeIndex = Math.max(0, Math.min(Number(selectedIndex) || 0, list.length - 1));
+    selectEl.innerHTML = "";
+    list.forEach((f, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = f.prix ? `${f.label} — ${round2(f.prix)} €` : f.label;
+      selectEl.appendChild(opt);
+    });
+    selectEl.value = String(safeIndex);
+
+    const width = wrap.clientWidth || 640;
+    const height = wrap.clientHeight || 380;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+    camera.position.set(0, 0.15, 4.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    wrap.appendChild(renderer.domElement);
+
+    const ambient = new THREE.AmbientLight(0xffffff, 1.1);
+    scene.add(ambient);
+
+    const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.2);
+    keyLight.position.set(2.5, 3, 4);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xced6b9, 0.8);
+    rimLight.position.set(-3, -1, 2);
+    scene.add(rimLight);
+
+    const currentFormat = list[safeIndex];
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin("anonymous");
+
+    let mesh = null;
+    let material = null;
+
+    const loadTextureIntoMesh = (url, label) => {
+      const targetUrl = url || imageUrl;
+      loader.load(targetUrl, (texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        const params = getPaperMaterialParams(label);
+
+        if (!mesh) {
+          const imgW = texture.image?.width || 4;
+          const imgH = texture.image?.height || 3;
+          const ratio = imgW / imgH;
+          const planeW = ratio >= 1 ? 2.4 : 2.4 * ratio;
+          const planeH = ratio >= 1 ? 2.4 / ratio : 2.4;
+
+          const geometry = new THREE.BoxGeometry(planeW, planeH, 0.03);
+          material = new THREE.MeshStandardMaterial({
+            map: texture,
+            roughness: params.roughness,
+            metalness: params.metalness
+          });
+          mesh = new THREE.Mesh(geometry, material);
+          scene.add(mesh);
+        } else if (material) {
+          if (material.map) material.map.dispose();
+          material.map = texture;
+          applyPaperMaterial(material, label);
+        }
+      });
+    };
+
+    loadTextureIntoMesh(currentFormat.image || imageUrl, currentFormat.label);
+
+    const handleFormatChange = () => {
+      const idx = Number(selectEl.value);
+      const chosen = list[idx] || list[0];
+      if (material) {
+        applyPaperMaterial(material, chosen.label);
+      }
+      if (chosen.image) {
+        loadTextureIntoMesh(chosen.image, chosen.label);
+      }
+      if (typeof onSelectFormat === "function") {
+        onSelectFormat(idx, chosen);
+      }
+    };
+
+    selectEl.addEventListener("change", handleFormatChange);
+
+    let isDragging = false;
+    let prevX = 0;
+    let prevY = 0;
+    let targetRotY = 0;
+    let targetRotX = 0;
+
+    const onPointerDown = (e) => {
+      isDragging = true;
+      prevX = e.clientX;
+      prevY = e.clientY;
+      wrap.style.cursor = "grabbing";
+    };
+
+    const onPointerMove = (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      prevX = e.clientX;
+      prevY = e.clientY;
+      targetRotY += dx * 0.008;
+      targetRotX = Math.max(-0.5, Math.min(0.5, targetRotX + dy * 0.006));
+    };
+
+    const onPointerUp = () => {
+      isDragging = false;
+      wrap.style.cursor = "grab";
+    };
+
+    wrap.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+
+    let rafId = 0;
+    const animate = () => {
+      rafId = requestAnimationFrame(animate);
+      if (mesh) {
+        if (!isDragging) {
+          targetRotY += 0.003;
+        }
+        mesh.rotation.y += (targetRotY - mesh.rotation.y) * 0.1;
+        mesh.rotation.x += (targetRotX - mesh.rotation.x) * 0.1;
+      }
+      renderer.render(scene, camera);
+    };
+    animate();
+
+    const cleanup = () => {
+      cancelAnimationFrame(rafId);
+      selectEl.removeEventListener("change", handleFormatChange);
+      wrap.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      if (material && material.map) material.map.dispose();
+      renderer.dispose();
+      modal.style.display = "none";
+    };
+
+    closeBtn.onclick = cleanup;
+    modal.onclick = (e) => {
+      if (e.target === modal) cleanup();
+    };
+    active3DCleanup = cleanup;
   }
 
   function initPhotoShopControls() {
@@ -128,6 +370,28 @@
         }
       });
 
+      const previewBtn = document.createElement("button");
+      previewBtn.type = "button";
+      previewBtn.className = "photo-add-btn";
+      previewBtn.style.backgroundColor = "#492616";
+      previewBtn.textContent = "Aperçu 3D papier";
+      previewBtn.addEventListener("click", () => {
+        const currentIdx = Number(selectEl.value) || 0;
+        openPaper3DPreview(
+          activeImgSrc,
+          titre,
+          formats,
+          currentIdx,
+          (newIdx, chosenFormat) => {
+            selectEl.value = String(newIdx);
+            selectEl.dispatchEvent(new Event("change"));
+            if (chosenFormat && chosenFormat.image) {
+              activeImgSrc = chosenFormat.image;
+            }
+          }
+        );
+      });
+
       const addBtn = document.createElement("button");
       addBtn.type = "button";
       addBtn.className = "photo-add-btn";
@@ -149,6 +413,7 @@
 
       controls.appendChild(titleEl);
       controls.appendChild(selectEl);
+      controls.appendChild(previewBtn);
       controls.appendChild(addBtn);
       bloc.appendChild(controls);
     });
@@ -389,8 +654,6 @@
     boot();
   }
 })();
-
-
 
       (() => {
   var e = {
