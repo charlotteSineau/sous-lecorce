@@ -416,6 +416,9 @@ const handleFormatChange = () => {
   const chosen = list[idx] || list[0];
   const cfg = getPaperStyleConfig(chosen.label);
   console.log("Nouveau papier :", selectEl.value);
+
+  console.log("Changement papier 3D :", chosen.label, "-> isMat:", cfg.isMat, cfg);
+  if (chosen.image) {
     loadTextureIntoMesh(chosen.image, chosen.label);
   } else {
     applyPaperToMaterials(chosen.label);
