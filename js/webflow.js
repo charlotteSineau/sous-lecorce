@@ -167,15 +167,14 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function getPaperStyleConfig(formatLabel) {
-    console.log("LABEL RECU:", JSON.stringify(formatLabel));
     const txt = String(formatLabel || "").toLowerCase();
-    const isMat =
-   txt.includes("fine art") ||
-    txt.includes("matt") ||
-    txt.includes("rag") 
-  
+    const isGlossy =
+      (txt.includes("lustré") || txt.includes("lustre")) &&
+      !txt.includes("fine art") &&
+      !txt.includes("matt") &&
+      !txt.includes("rag");
 
-    if (isMat) {
+    if (!isGlossy) {
       return {
         isMat: true,
         labelMode: "Fine Art Mat (rendu velouté, sans reflet brillant)",
@@ -350,12 +349,6 @@ document.addEventListener("DOMContentLoaded", function () {
       photoMat.bumpMap = grainTex;
       photoMat.bumpScale = cfg.bumpScale;
       photoMat.needsUpdate = true;
-      console.log("photoMat maj :", {
-        roughness: photoMat.roughness,
-        clearcoat: photoMat.clearcoat,
-        bumpScale: photoMat.bumpScale,
-        hasBump: Boolean(photoMat.bumpMap)
-      });
 
       backingMat.color.setHex(cfg.backingColor);
       backingMat.roughness = cfg.roughness;
@@ -421,10 +414,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     loadTextureIntoMesh(currentFormat.image || imageUrl, currentFormat.label);
 
-const handleFormatChange = () => {
+    const handleFormatChange = () => {
       const idx = Number(selectEl.value);
       const chosen = list[idx] || list[0];
-      console.log("Format choisi :", selectEl.value, chosen?.label);
       if (!chosen) return;
 
       applyPaperToMaterials(chosen.label);
@@ -844,19 +836,6 @@ const handleFormatChange = () => {
     boot();
   }
 })();
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
