@@ -12,7 +12,6 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 });
 
-
 /*fx paypal + apercu 3d*/
 (function () {
   const FORMATS_PAR_DEFAUT = [
@@ -76,174 +75,6 @@ document.addEventListener("DOMContentLoaded", function () {
     return parts.join(" | ").slice(0, 127);
   }
 
-  function createPaperGrainTexture(isMat) {
-    const canvas = document.createElement("canvas");
-    canvas.width = 128;
-    canvas.height = 128;
-    const ctx = canvas.getContext("2d");
-    const imgData = ctx.createImageData(canvas.width, canvas.height);
-    const data = imgData.data;
-
-    for (let i = 0; i < data.length; i += 4) {
-      const noise = Math.floor(Math.random() * 255);
-      const v = isMat ? noise : 180 + Math.floor(noise * 0.25);
-      data[i] = v;
-      data[i + 1] = v;
-      data[i + 2] = v;
-      data[i + 3] = 255;
-    }
-
-    ctx.putImageData(imgData, 0, 0);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(6, 6);
-    return tex;
-  }
-
-  function getPaperStyleConfig(formatLabel) {
-    const txt = String(formatLabel || "").toLowerCase();
-    const isMat =
-      txt.includes("fine art") || txt.includes("matt") || txt.includes("mat") || txt.includes("rag");
-
-    if (isMat) {
-      return {
-       isMat: true,
-      labelMode: "Fine Art Mat (rendu velouté, sans reflet brillant)",
-      roughness: 1.0,
-      metalness: 0.0,
-      clearcoat: 0.0,
-      clearcoatRoughness: 1.0,
-      envMapIntensity: 0.05,
-      bumpScale: 0.015,
-      backingColor: 0xf3ede0
-      };
-    }
-
-    return {
-     isMat: false,
-    labelMode: "Lustré (surface lisse avec reflets brillants)",
-    roughness: 0.08,
-    metalness: 0.12,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
-    envMapIntensity: 2.0,
-    bumpScale: 0.0,
-    backingColor: 0xf7f7f5
-    };
-  }
-
-  function createPhotoRagTexture(isMat) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d");
-
-  // Fond de base neutre
-  ctx.fillStyle = isMat ? "#888888" : "#c8c8c8";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  if (!isMat) {
-    // Surface lustrée quasi lisse : très léger micro-grain
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(4, 4);
-    return tex;
-  }
-
-  // Générateur pseudo-aléatoire déterministe pour un grain régulier
-  let seed = 1337;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-
-  // Micro-poussière / relief léger du coton
-  for (let i = 0; i < 4500; i++) {
-    const x = rand() * canvas.width;
-    const y = rand() * canvas.height;
-    const r = 0.6 + rand() * 1.4;
-    const shade = Math.floor(110 + rand() * 45);
-    ctx.fillStyle = `rgba(${shade},${shade},${shade},0.16)`;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Fibres de papier coton (courbes courtes et fines)
-  ctx.lineCap = "round";
-  for (let i = 0; i < 1400; i++) {
-    const x0 = rand() * canvas.width;
-    const y0 = rand() * canvas.height;
-    const angle = rand() * Math.PI * 2;
-    const len = 5 + rand() * 14;
-    const bend = (rand() - 0.5) * 6;
-
-    const x1 = x0 + Math.cos(angle) * len;
-    const y1 = y0 + Math.sin(angle) * len;
-    const cx = (x0 + x1) * 0.5 - Math.sin(angle) * bend;
-    const cy = (y0 + y1) * 0.5 + Math.cos(angle) * bend;
-
-    const bright = rand() > 0.45;
-    ctx.strokeStyle = bright ? "rgba(235,230,220,0.22)" : "rgba(75,72,68,0.18)";
-    ctx.lineWidth = 0.5 + rand() * 0.9;
-
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.quadraticCurveTo(cx, cy, x1, y1);
-    ctx.stroke();
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(8, 8);
-  tex.anisotropy = 4;
-  return tex;
-}
-
-  function ensure3DModal() {
-    let modal = document.getElementById("paper-3d-modal");
-    if (modal) return modal;
-
-    modal = document.createElement("div");
-    modal.id = "paper-3d-modal";
-    modal.style.cssText = [
-      "position:fixed",
-      "inset:0",
-      "width:100vw",
-      "height:100vh",
-      "background:#121212",
-      "z-index:9999",
-      "display:none",
-      "flex-direction:column",
-      "margin:0",
-      "padding:0",     
-    ].join(";");
-
-    modal.innerHTML = `
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;background:#f7f1de;color:#111;border-bottom:1px solid #d6cfb8;z-index:2;">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;flex:1;min-width:240px;">
-        <div id="paper-3d-title" style="font-weight:700;font-size:16px;"></div>
-        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;max-width:520px;">
-          <label for="paper-3d-select" style="font-size:12px;opacity:0.85;white-space:nowrap;">
-            Papier / format :
-          </label>
-          <select id="paper-3d-select" style="width:100%;padding:6px 10px;border:1px solid #c8c0a8;border-radius:6px;background:#fff;color:#111;font-size:13px;"></select>
-        </div>
-      </div>
-      <button id="paper-3d-close" type="button" style="border:none;background:#111;color:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px;">Fermer</button>
-    </div>
-    <div id="paper-3d-canvas-wrap" style="position:relative;flex:1;width:100%;height:100%;background:#181818;overflow:hidden;cursor:grab;"></div>
-    <div style="padding:8px 20px;background:#121212;color:#f7f1de;font-size:12px;opacity:0.75;text-align:center;">
-      Glissez pour incliner le tirage et observer les reflets selon le papier choisi.
-    </div>
-  `;
-    document.body.appendChild(modal);
-    return modal;
-  }
-
   function createGlossEnvironment(renderer) {
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
@@ -270,6 +101,145 @@ document.addEventListener("DOMContentLoaded", function () {
     return envRT.texture;
   }
 
+  function createPhotoRagTexture(isMat) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = isMat ? "#888888" : "#c8c8c8";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (!isMat) {
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 4);
+      return tex;
+    }
+
+    let seed = 1337;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let i = 0; i < 4500; i++) {
+      const x = rand() * canvas.width;
+      const y = rand() * canvas.height;
+      const r = 0.6 + rand() * 1.4;
+      const shade = Math.floor(110 + rand() * 45);
+      ctx.fillStyle = `rgba(${shade},${shade},${shade},0.16)`;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.lineCap = "round";
+    for (let i = 0; i < 1400; i++) {
+      const x0 = rand() * canvas.width;
+      const y0 = rand() * canvas.height;
+      const angle = rand() * Math.PI * 2;
+      const len = 5 + rand() * 14;
+      const bend = (rand() - 0.5) * 6;
+
+      const x1 = x0 + Math.cos(angle) * len;
+      const y1 = y0 + Math.sin(angle) * len;
+      const cx = (x0 + x1) * 0.5 - Math.sin(angle) * bend;
+      const cy = (y0 + y1) * 0.5 + Math.cos(angle) * bend;
+
+      const bright = rand() > 0.45;
+      ctx.strokeStyle = bright ? "rgba(235,230,220,0.22)" : "rgba(75,72,68,0.18)";
+      ctx.lineWidth = 0.5 + rand() * 0.9;
+
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(cx, cy, x1, y1);
+      ctx.stroke();
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(8, 8);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function getPaperStyleConfig(formatLabel) {
+    const txt = String(formatLabel || "").toLowerCase();
+    const isMat =
+      txt.includes("fine art") || txt.includes("matt") || txt.includes("mat") || txt.includes("rag");
+
+    if (isMat) {
+      return {
+        isMat: true,
+        labelMode: "Fine Art Mat (rendu velouté, sans reflet brillant)",
+        roughness: 1.0,
+        metalness: 0.0,
+        clearcoat: 0.0,
+        clearcoatRoughness: 1.0,
+        envMapIntensity: 0.05,
+        bumpScale: 0.022,
+        backingColor: 0xf3ede0
+      };
+    }
+
+    return {
+      isMat: false,
+      labelMode: "Lustré (surface lisse avec reflets brillants)",
+      roughness: 0.08,
+      metalness: 0.12,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      envMapIntensity: 2.0,
+      bumpScale: 0.0,
+      backingColor: 0xf7f7f5
+    };
+  }
+
+  function ensure3DModal() {
+    let modal = document.getElementById("paper-3d-modal");
+    if (modal) return modal;
+
+    modal = document.createElement("div");
+    modal.id = "paper-3d-modal";
+    modal.style.cssText = [
+      "position:fixed",
+      "inset:0",
+      "width:100vw",
+      "height:100vh",
+      "background:#121212",
+      "z-index:9999",
+      "display:none",
+      "flex-direction:column",
+      "margin:0",
+      "padding:0"
+    ].join(";");
+
+    modal.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;background:#f7f1de;color:#111;border-bottom:1px solid #d6cfb8;z-index:2;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;flex:1;min-width:240px;">
+          <div id="paper-3d-title" style="font-weight:700;font-size:16px;"></div>
+          <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;max-width:520px;">
+            <label for="paper-3d-select" style="font-size:12px;opacity:0.85;white-space:nowrap;">
+              Papier / format :
+            </label>
+            <select id="paper-3d-select" style="width:100%;padding:6px 10px;border:1px solid #c8c0a8;border-radius:6px;background:#fff;color:#111;font-size:13px;"></select>
+          </div>
+          <div id="paper-3d-mode-badge" style="font-size:12px;opacity:0.8;"></div>
+        </div>
+        <button id="paper-3d-close" type="button" style="border:none;background:#111;color:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px;">Fermer</button>
+      </div>
+      <div id="paper-3d-canvas-wrap" style="position:relative;flex:1;width:100%;height:100%;background:#181818;overflow:hidden;cursor:grab;"></div>
+      <div style="padding:8px 20px;background:#121212;color:#f7f1de;font-size:12px;opacity:0.75;text-align:center;">
+        Glissez pour incliner le tirage et observer les reflets selon le papier choisi.
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    return modal;
+  }
 
   function openPaper3DPreview(imageUrl, title, formats = [], selectedIndex = 0, onSelectFormat = null) {
     if (!window.THREE) {
@@ -307,7 +277,7 @@ document.addEventListener("DOMContentLoaded", function () {
     selectEl.value = String(safeIndex);
 
     const width = wrap.clientWidth || window.innerWidth;
-    const height = wrap.clientHeight || window.innerHeight - 90;
+    const height = wrap.clientHeight || (window.innerHeight - 90);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
@@ -320,15 +290,6 @@ document.addEventListener("DOMContentLoaded", function () {
     renderer.toneMappingExposure = 1.1;
     wrap.appendChild(renderer.domElement);
 
-    const handleResize = () => {
-    const w = wrap.clientWidth || window.innerWidth;
-    const h = wrap.clientHeight || (window.innerHeight - 90);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
-  };
-
-  window.addEventListener("resize", handleResize);
     const envTexture = createGlossEnvironment(renderer);
     scene.environment = envTexture;
 
@@ -336,12 +297,21 @@ document.addEventListener("DOMContentLoaded", function () {
     scene.add(ambient);
 
     const keyLight = new THREE.DirectionalLight(0xffffff, 3.6);
-    keyLight.position.set(2.2, 1.8 ,3.2); 
+    keyLight.position.set(2.2, 1.8, 3.2);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xced6b9, 0.8);
+    const rimLight = new THREE.DirectionalLight(0xced6b9, 0.45);
     rimLight.position.set(-2.5, -1.2, 2.5);
     scene.add(rimLight);
+
+    const handleResize = () => {
+      const w = wrap.clientWidth || window.innerWidth;
+      const h = wrap.clientHeight || (window.innerHeight - 90);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    };
+    window.addEventListener("resize", handleResize);
 
     const currentFormat = list[safeIndex];
     const loader = new THREE.TextureLoader();
@@ -352,15 +322,27 @@ document.addEventListener("DOMContentLoaded", function () {
     let backingMat = null;
     let grainTex = null;
 
+    const updateModeBadge = (label) => {
+      const cfg = getPaperStyleConfig(label);
+      const badgeEl = document.getElementById("paper-3d-mode-badge");
+      if (badgeEl) {
+        badgeEl.textContent = `Rendu actif : ${cfg.labelMode}`;
+      }
+    };
+
     const applyPaperToMaterials = (label) => {
+      updateModeBadge(label);
       if (!photoMat || !backingMat) return;
       const cfg = getPaperStyleConfig(label);
 
       if (grainTex) grainTex.dispose();
-grainTex = createPhotoRagTexture(cfg.isMat);
+      grainTex = createPhotoRagTexture(cfg.isMat);
 
       photoMat.roughness = cfg.roughness;
       photoMat.metalness = cfg.metalness;
+      photoMat.clearcoat = cfg.clearcoat;
+      photoMat.clearcoatRoughness = cfg.clearcoatRoughness;
+      photoMat.envMapIntensity = cfg.envMapIntensity;
       photoMat.bumpMap = grainTex;
       photoMat.bumpScale = cfg.bumpScale;
       photoMat.needsUpdate = true;
@@ -368,12 +350,16 @@ grainTex = createPhotoRagTexture(cfg.isMat);
       backingMat.color.setHex(cfg.backingColor);
       backingMat.roughness = cfg.roughness;
       backingMat.metalness = cfg.metalness;
+      backingMat.clearcoat = cfg.clearcoat;
+      backingMat.clearcoatRoughness = cfg.clearcoatRoughness;
+      backingMat.envMapIntensity = cfg.envMapIntensity;
       backingMat.bumpMap = grainTex;
       backingMat.bumpScale = cfg.bumpScale;
       backingMat.needsUpdate = true;
     };
 
     const loadTextureIntoMesh = (url, label) => {
+      updateModeBadge(label);
       const targetUrl = url || imageUrl;
       loader.load(targetUrl, (texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
@@ -383,10 +369,10 @@ grainTex = createPhotoRagTexture(cfg.isMat);
           const imgW = texture.image?.width || 4;
           const imgH = texture.image?.height || 3;
           const ratio = imgW / imgH;
-          const planeW = ratio >= 1 ? 2.4 : 2.4 * ratio;
-          const planeH = ratio >= 1 ? 2.4 / ratio : 2.4;
+          const planeW = ratio >= 1 ? 3.2 : 3.2 * ratio;
+          const planeH = ratio >= 1 ? 3.2 / ratio : 3.2;
 
-grainTex = createPhotoRagTexture(cfg.isMat);
+          grainTex = createPhotoRagTexture(cfg.isMat);
 
           photoMat = new THREE.MeshPhysicalMaterial({
             map: texture,
@@ -409,6 +395,7 @@ grainTex = createPhotoRagTexture(cfg.isMat);
             bumpMap: grainTex,
             bumpScale: cfg.bumpScale
           });
+
           const materials = [backingMat, backingMat, backingMat, backingMat, photoMat, backingMat];
           const geometry = new THREE.BoxGeometry(planeW, planeH, 0.03);
           mesh = new THREE.Mesh(geometry, materials);
@@ -484,8 +471,8 @@ grainTex = createPhotoRagTexture(cfg.isMat);
 
     const cleanup = () => {
       cancelAnimationFrame(rafId);
-      selectEl.removeEventListener("change", handleFormatChange);
       window.removeEventListener("resize", handleResize);
+      selectEl.removeEventListener("change", handleFormatChange);
       wrap.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
@@ -841,9 +828,8 @@ grainTex = createPhotoRagTexture(cfg.isMat);
     document.addEventListener("DOMContentLoaded", boot);
   } else {
     boot();
-  } hjky
+  }
 })();
-
 
 
 
