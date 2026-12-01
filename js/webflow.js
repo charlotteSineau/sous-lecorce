@@ -169,7 +169,9 @@ document.addEventListener("DOMContentLoaded", function () {
   function getPaperStyleConfig(formatLabel) {
     const txt = String(formatLabel || "").toLowerCase();
     const isMat =
-    txt.includes("Fine art")
+   txt.includes("fine art") ||
+    txt.includes("matt") ||
+    txt.includes("rag") 
   
 
     if (isMat) {
