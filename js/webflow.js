@@ -346,6 +346,12 @@ document.addEventListener("DOMContentLoaded", function () {
       photoMat.bumpMap = grainTex;
       photoMat.bumpScale = cfg.bumpScale;
       photoMat.needsUpdate = true;
+      console.log("photoMat maj :", {
+        roughness: photoMat.roughness,
+        clearcoat: photoMat.clearcoat,
+        bumpScale: photoMat.bumpScale,
+        hasBump: Boolean(photoMat.bumpMap)
+      });
 
       backingMat.color.setHex(cfg.backingColor);
       backingMat.roughness = cfg.roughness;
