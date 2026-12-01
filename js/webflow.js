@@ -167,6 +167,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function getPaperStyleConfig(formatLabel) {
+    console.log("LABEL RECU:", JSON.stringify(formatLabel));
     const txt = String(formatLabel || "").toLowerCase();
     const isMat =
    txt.includes("fine art") ||
