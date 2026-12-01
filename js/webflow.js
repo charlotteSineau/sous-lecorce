@@ -339,7 +339,7 @@ document.addEventListener("DOMContentLoaded", function () {
       grainTex = createPhotoRagTexture(cfg.isMat);
 
       photoMat.roughness = cfg.roughness;
-      photoMat.metalness = cfg.metalness;
+      pbchotoMat.metalness = cfg.metalness;
       photoMat.clearcoat = cfg.clearcoat;
       photoMat.clearcoatRoughness = cfg.clearcoatRoughness;
       photoMat.envMapIntensity = cfg.envMapIntensity;
