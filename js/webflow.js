@@ -172,7 +172,6 @@ document.addEventListener("DOMContentLoaded", function () {
     txt.includes("fine art") ||
     txt.includes("matt") ||
     txt.includes("rag") ||x
-    /\bmat\b/.test(txt);
 
     if (isMat) {
       return {
@@ -342,7 +341,7 @@ document.addEventListener("DOMContentLoaded", function () {
       grainTex = createPhotoRagTexture(cfg.isMat);
 
       photoMat.roughness = cfg.roughness;
-      pbchotoMat.metalness = cfg.metalness;
+      phototoMat.metalness = cfg.metalness;
       photoMat.clearcoat = cfg.clearcoat;
       photoMat.clearcoatRoughness = cfg.clearcoatRoughness;
       photoMat.envMapIntensity = cfg.envMapIntensity;
