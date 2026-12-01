@@ -12,8 +12,8 @@
     }
   });
 
-/*fx paypal*/
-/*fx paypal + apercu 3d*/
+
+  /*fx paypal + apercu 3d*/
 (function () {
   const FORMATS_PAR_DEFAUT = [
     { label: "Tirage standard lustré 20 × 30 cm ", prix: 25 },
@@ -42,10 +42,10 @@
 
   function escapeAttr(str) {
     return String(str ?? "")
-      .replace(/&/g, "&")
-      .replace(/"/g, '"')
-      .replace(/</g, "<")
-      .replace(/>/g, ">");
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
   }
 
   function extraireNomFichier(src) {
@@ -76,30 +76,53 @@
     return parts.join(" | ").slice(0, 127);
   }
 
-  function getPaperMaterialParams(formatLabel) {
+  function createPaperGrainTexture(isMat) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    const imgData = ctx.createImageData(canvas.width, canvas.height);
+    const data = imgData.data;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const noise = Math.floor(Math.random() * 255);
+      const v = isMat ? noise : 180 + Math.floor(noise * 0.25);
+      data[i] = v;
+      data[i + 1] = v;
+      data[i + 2] = v;
+      data[i + 3] = 255;
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 6);
+    return tex;
+  }
+
+  function getPaperStyleConfig(formatLabel) {
     const txt = String(formatLabel || "").toLowerCase();
-    const isFineArtMat =
+    const isMat =
       txt.includes("fine art") || txt.includes("matt") || txt.includes("mat") || txt.includes("rag");
 
-    if (isFineArtMat) {
+    if (isMat) {
       return {
-        roughness: 0.92,
-        metalness: 0.02
+        isMat: true,
+        roughness: 0.95,
+        metalness: 0.0,
+        bumpScale: 0.007,
+        backingColor: 0xf4efe2
       };
     }
 
     return {
-      roughness: 0.28,
-      metalness: 0.08
+      isMat: false,
+      roughness: 0.22,
+      metalness: 0.1,
+      bumpScale: 0.001,
+      backingColor: 0xf7f7f5
     };
-  }
-
-  function applyPaperMaterial(material, formatLabel) {
-    if (!material) return;
-    const params = getPaperMaterialParams(formatLabel);
-    material.roughness = params.roughness;
-    material.metalness = params.metalness;
-    material.needsUpdate = true;
   }
 
   function ensure3DModal() {
@@ -203,13 +226,36 @@
     loader.setCrossOrigin("anonymous");
 
     let mesh = null;
-    let material = null;
+    let photoMat = null;
+    let backingMat = null;
+    let grainTex = null;
+
+    const applyPaperToMaterials = (label) => {
+      if (!photoMat || !backingMat) return;
+      const cfg = getPaperStyleConfig(label);
+
+      if (grainTex) grainTex.dispose();
+      grainTex = createPaperGrainTexture(cfg.isMat);
+
+      photoMat.roughness = cfg.roughness;
+      photoMat.metalness = cfg.metalness;
+      photoMat.bumpMap = grainTex;
+      photoMat.bumpScale = cfg.bumpScale;
+      photoMat.needsUpdate = true;
+
+      backingMat.color.setHex(cfg.backingColor);
+      backingMat.roughness = cfg.roughness;
+      backingMat.metalness = cfg.metalness;
+      backingMat.bumpMap = grainTex;
+      backingMat.bumpScale = cfg.bumpScale;
+      backingMat.needsUpdate = true;
+    };
 
     const loadTextureIntoMesh = (url, label) => {
       const targetUrl = url || imageUrl;
       loader.load(targetUrl, (texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
-        const params = getPaperMaterialParams(label);
+        const cfg = getPaperStyleConfig(label);
 
         if (!mesh) {
           const imgW = texture.image?.width || 4;
@@ -218,18 +264,33 @@
           const planeW = ratio >= 1 ? 2.4 : 2.4 * ratio;
           const planeH = ratio >= 1 ? 2.4 / ratio : 2.4;
 
-          const geometry = new THREE.BoxGeometry(planeW, planeH, 0.03);
-          material = new THREE.MeshStandardMaterial({
+          grainTex = createPaperGrainTexture(cfg.isMat);
+
+          photoMat = new THREE.MeshStandardMaterial({
             map: texture,
-            roughness: params.roughness,
-            metalness: params.metalness
+            roughness: cfg.roughness,
+            metalness: cfg.metalness,
+            bumpMap: grainTex,
+            bumpScale: cfg.bumpScale
           });
-          mesh = new THREE.Mesh(geometry, material);
+
+          backingMat = new THREE.MeshStandardMaterial({
+            color: cfg.backingColor,
+            roughness: cfg.roughness,
+            metalness: cfg.metalness,
+            bumpMap: grainTex,
+            bumpScale: cfg.bumpScale
+          });
+
+          const materials = [backingMat, backingMat, backingMat, backingMat, photoMat, backingMat];
+          const geometry = new THREE.BoxGeometry(planeW, planeH, 0.03);
+          mesh = new THREE.Mesh(geometry, materials);
           scene.add(mesh);
-        } else if (material) {
-          if (material.map) material.map.dispose();
-          material.map = texture;
-          applyPaperMaterial(material, label);
+        } else if (photoMat) {
+          if (photoMat.map) photoMat.map.dispose();
+          photoMat.map = texture;
+          photoMat.needsUpdate = true;
+          applyPaperToMaterials(label);
         }
       });
     };
@@ -239,11 +300,10 @@
     const handleFormatChange = () => {
       const idx = Number(selectEl.value);
       const chosen = list[idx] || list[0];
-      if (material) {
-        applyPaperMaterial(material, chosen.label);
-      }
       if (chosen.image) {
         loadTextureIntoMesh(chosen.image, chosen.label);
+      } else {
+        applyPaperToMaterials(chosen.label);
       }
       if (typeof onSelectFormat === "function") {
         onSelectFormat(idx, chosen);
@@ -288,9 +348,6 @@
     const animate = () => {
       rafId = requestAnimationFrame(animate);
       if (mesh) {
-        if (!isDragging) {
-          targetRotY += 0.003;
-        }
         mesh.rotation.y += (targetRotY - mesh.rotation.y) * 0.1;
         mesh.rotation.x += (targetRotX - mesh.rotation.x) * 0.1;
       }
@@ -304,7 +361,10 @@
       wrap.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
-      if (material && material.map) material.map.dispose();
+      if (grainTex) grainTex.dispose();
+      if (photoMat && photoMat.map) photoMat.map.dispose();
+      if (photoMat) photoMat.dispose();
+      if (backingMat) backingMat.dispose();
       renderer.dispose();
       modal.style.display = "none";
     };
@@ -654,6 +714,24 @@
     boot();
   }
 })();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
       (() => {
   var e = {
