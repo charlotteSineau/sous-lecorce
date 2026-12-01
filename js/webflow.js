@@ -325,7 +325,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let grainTex = null;
 
     const updateModeBadge = (label) => {
-      const cfg = getPaperStyleConfig(label);
+      const cfg = getPaperStyleConfitg(label);
       const badgeEl = document.getElementById("paper-3d-mode-badge");
       if (badgeEl) {
         badgeEl.textContent = `Rendu actif : ${cfg.labelMode}`;
@@ -341,7 +341,7 @@ document.addEventListener("DOMContentLoaded", function () {
       grainTex = createPhotoRagTexture(cfg.isMat);
 
       photoMat.roughness = cfg.roughness;
-      phototoMat.metalness = cfg.metalness;
+      photoMat.metalness = cfg.metalness;
       photoMat.clearcoat = cfg.clearcoat;
       photoMat.clearcoatRoughness = cfg.clearcoatRoughness;
       photoMat.envMapIntensity = cfg.envMapIntensity;
