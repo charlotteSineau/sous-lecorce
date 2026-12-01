@@ -593,7 +593,7 @@ width: 80%; /* Largeur de 80% de la page */
   text-align: justify;
 }
 
-.formats IMG {
+.formats img {
   max-width: 50%;
 }
 /* Contrôles format & ajout sur chaque photo */
