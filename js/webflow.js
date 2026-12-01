@@ -108,28 +108,100 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (isMat) {
       return {
-        isMat: true,
-        roughness: 0.96,
-        metalness: 0.0,
-        clearcoat: 0.0,
-        clearcoatRoughness: 1.0,
-        envMapIntensity: 0.12,
-        bumpScale: 0.008,
-        backingColor: 0xf4efe2
+       isMat: true,
+      labelMode: "Fine Art Mat (rendu velouté, sans reflet brillant)",
+      roughness: 1.0,
+      metalness: 0.0,
+      clearcoat: 0.0,
+      clearcoatRoughness: 1.0,
+      envMapIntensity: 0.05,
+      bumpScale: 0.015,
+      backingColor: 0xf3ede0
       };
     }
 
     return {
-      isMat: false,
-      roughness: 0.14,
-      metalness: 0.08,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.12,
-      envMapIntensity: 1.45,
-      bumpScale: 0.0005,
-      backingColor: 0xf7f7f5
+     isMat: false,
+    labelMode: "Lustré (surface lisse avec reflets brillants)",
+    roughness: 0.08,
+    metalness: 0.12,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 2.0,
+    bumpScale: 0.0,
+    backingColor: 0xf7f7f5
     };
   }
+
+  function createPhotoRagTexture(isMat) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+
+  // Fond de base neutre
+  ctx.fillStyle = isMat ? "#888888" : "#c8c8c8";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  if (!isMat) {
+    // Surface lustrée quasi lisse : très léger micro-grain
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(4, 4);
+    return tex;
+  }
+
+  // Générateur pseudo-aléatoire déterministe pour un grain régulier
+  let seed = 1337;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  // Micro-poussière / relief léger du coton
+  for (let i = 0; i < 4500; i++) {
+    const x = rand() * canvas.width;
+    const y = rand() * canvas.height;
+    const r = 0.6 + rand() * 1.4;
+    const shade = Math.floor(110 + rand() * 45);
+    ctx.fillStyle = `rgba(${shade},${shade},${shade},0.16)`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Fibres de papier coton (courbes courtes et fines)
+  ctx.lineCap = "round";
+  for (let i = 0; i < 1400; i++) {
+    const x0 = rand() * canvas.width;
+    const y0 = rand() * canvas.height;
+    const angle = rand() * Math.PI * 2;
+    const len = 5 + rand() * 14;
+    const bend = (rand() - 0.5) * 6;
+
+    const x1 = x0 + Math.cos(angle) * len;
+    const y1 = y0 + Math.sin(angle) * len;
+    const cx = (x0 + x1) * 0.5 - Math.sin(angle) * bend;
+    const cy = (y0 + y1) * 0.5 + Math.cos(angle) * bend;
+
+    const bright = rand() > 0.45;
+    ctx.strokeStyle = bright ? "rgba(235,230,220,0.22)" : "rgba(75,72,68,0.18)";
+    ctx.lineWidth = 0.5 + rand() * 0.9;
+
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(cx, cy, x1, y1);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(8, 8);
+  tex.anisotropy = 4;
+  return tex;
+}
 
   function ensure3DModal() {
     let modal = document.getElementById("paper-3d-modal");
@@ -260,15 +332,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const envTexture = createGlossEnvironment(renderer);
     scene.environment = envTexture;
 
-    const ambient = new THREE.AmbientLight(0xffffff, 1.1);
+    const ambient = new THREE.AmbientLight(0xffffff, 0.35);
     scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
-    keyLight.position.set(3.2, 2.4, 3.5);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3.6);
+    keyLight.position.set(2.2, 1.8 ,3.2); 
     scene.add(keyLight);
 
     const rimLight = new THREE.DirectionalLight(0xced6b9, 0.8);
-    rimLight.position.set(-3, -1, 2);
+    rimLight.position.set(-2.5, -1.2, 2.5);
     scene.add(rimLight);
 
     const currentFormat = list[safeIndex];
@@ -285,7 +357,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const cfg = getPaperStyleConfig(label);
 
       if (grainTex) grainTex.dispose();
-      grainTex = createPaperGrainTexture(cfg.isMat);
+grainTex = createPhotoRagTexture(cfg.isMat);
 
       photoMat.roughness = cfg.roughness;
       photoMat.metalness = cfg.metalness;
@@ -314,7 +386,7 @@ document.addEventListener("DOMContentLoaded", function () {
           const planeW = ratio >= 1 ? 2.4 : 2.4 * ratio;
           const planeH = ratio >= 1 ? 2.4 / ratio : 2.4;
 
-          grainTex = createPaperGrainTexture(cfg.isMat);
+grainTex = createPhotoRagTexture(cfg.isMat);
 
           photoMat = new THREE.MeshPhysicalMaterial({
             map: texture,
