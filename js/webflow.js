@@ -140,31 +140,34 @@ document.addEventListener("DOMContentLoaded", function () {
     modal.style.cssText = [
       "position:fixed",
       "inset:0",
-      "background:rgba(0,0,0,0.78)",
-      "z-index:2000",
+      "width:100vw",
+      "height:100vh",
+      "background:#121212",
+      "z-index:9999",
       "display:none",
-      "align-items:center",
-      "justify-content:center",
-      "padding:20px"
+      "flex-direction:column",
+      "margin:0",
+      "padding:0",     
     ].join(";");
 
     modal.innerHTML = `
-      <div style="background:#f7f1de;color:#111;border-radius:10px;max-width:960px;width:100%;padding:18px;position:relative;box-shadow:0 20px 50px rgba(0,0,0,0.45);">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;">
-          <div style="flex:1;">
-            <div id="paper-3d-title" style="font-weight:700;font-size:16px;"></div>
-            <label for="paper-3d-select" style="display:block;font-size:12px;opacity:0.8;margin-top:8px;margin-bottom:4px;">
-              Type de papier / format :
-            </label>
-            <select id="paper-3d-select" style="width:100%;padding:7px 10px;border:1px solid #c8c0a8;border-radius:6px;background:#fff;color:#111;font-size:13px;"></select>
-          </div>
-          <button id="paper-3d-close" type="button" style="border:none;background:#111;color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;">Fermer</button>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;background:#f7f1de;color:#111;border-bottom:1px solid #d6cfb8;z-index:2;">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;flex:1;min-width:240px;">
+        <div id="paper-3d-title" style="font-weight:700;font-size:16px;"></div>
+        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;max-width:520px;">
+          <label for="paper-3d-select" style="font-size:12px;opacity:0.85;white-space:nowrap;">
+            Papier / format :
+          </label>
+          <select id="paper-3d-select" style="width:100%;padding:6px 10px;border:1px solid #c8c0a8;border-radius:6px;background:#fff;color:#111;font-size:13px;"></select>
         </div>
-        <div id="paper-3d-canvas-wrap" style="width:100%;height:380px;background:#181818;border-radius:8px;overflow:hidden;cursor:grab;"></div>
-        <p style="margin:10px 0 0;font-size:12px;opacity:0.75;">Glissez pour incliner le tirage et observer les reflets selon le papier choisi.</p>
       </div>
-    `;
-
+      <button id="paper-3d-close" type="button" style="border:none;background:#111;color:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px;">Fermer</button>
+    </div>
+    <div id="paper-3d-canvas-wrap" style="position:relative;flex:1;width:100%;height:100%;background:#181818;overflow:hidden;cursor:grab;"></div>
+    <div style="padding:8px 20px;background:#121212;color:#f7f1de;font-size:12px;opacity:0.75;text-align:center;">
+      Glissez pour incliner le tirage et observer les reflets selon le papier choisi.
+    </div>
+  `;
     document.body.appendChild(modal);
     return modal;
   }
@@ -231,12 +234,12 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     selectEl.value = String(safeIndex);
 
-    const width = wrap.clientWidth || 920;
-    const height = wrap.clientHeight || 540;
+    const width = wrap.clientWidth || window.innerWidth;
+    const height = wrap.clientHeight || window.innerHeight - 90;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(0, 0.12, 3.5);
+    camera.position.set(0, 0.05, 2.35);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(width, height);
@@ -245,6 +248,15 @@ document.addEventListener("DOMContentLoaded", function () {
     renderer.toneMappingExposure = 1.1;
     wrap.appendChild(renderer.domElement);
 
+    const handleResize = () => {
+    const w = wrap.clientWidth || window.innerWidth;
+    const h = wrap.clientHeight || (window.innerHeight - 90);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  };
+
+  window.addEventListener("resize", handleResize);
     const envTexture = createGlossEnvironment(renderer);
     scene.environment = envTexture;
 
@@ -401,6 +413,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const cleanup = () => {
       cancelAnimationFrame(rafId);
       selectEl.removeEventListener("change", handleFormatChange);
+      window.removeEventListener("resize", handleResize);
       wrap.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
