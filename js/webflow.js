@@ -412,21 +412,21 @@ document.addEventListener("DOMContentLoaded", function () {
     loadTextureIntoMesh(currentFormat.image || imageUrl, currentFormat.label);
 
 const handleFormatChange = () => {
-  const idx = Number(selectEl.value);
-  const chosen = list[idx] || list[0];
-  const cfg = getPaperStyleConfig(chosen.label);
-  console.log("Nouveau papier :", selectEl.value);
+      const idx = Number(selectEl.value);
+      const chosen = list[idx] || list[0];
+      console.log("Format choisi :", selectEl.value, chosen?.label);
+      if (!chosen) return;
 
-  console.log("Changement papier 3D :", chosen.label, "-> isMat:", cfg.isMat, cfg);
-  if (chosen.image) {
-    loadTextureIntoMesh(chosen.image, chosen.label);
-  } else {
-    applyPaperToMaterials(chosen.label);
-  }
-  if (typeof onSelectFormat === "function") {
-    onSelectFormat(idx, chosen);
-  }
-};
+      applyPaperToMaterials(chosen.label);
+
+      if (chosen.image && chosen.image !== imageUrl) {
+        loadTextureIntoMesh(chosen.image, chosen.label);
+      }
+
+      if (typeof onSelectFormat === "function") {
+        onSelectFormat(idx, chosen);
+      }
+    };
 
     selectEl.addEventListener("change", handleFormatChange);
 
