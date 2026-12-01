@@ -325,7 +325,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let grainTex = null;
 
     const updateModeBadge = (label) => {
-      const cfg = getPaperStyleConfitg(label);
+      const cfg = getPaperStyleConfig(label);
       const badgeEl = document.getElementById("paper-3d-mode-badge");
       if (badgeEl) {
         badgeEl.textContent = `Rendu actif : ${cfg.labelMode}`;
