@@ -171,7 +171,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const isMat =
     txt.includes("Fine art") ||
     txt.includes("Matt") ||
-    txt.includes("Rag") ||
+    txt.includes("Rag") ||x
 
     if (isMat) {
       return {
