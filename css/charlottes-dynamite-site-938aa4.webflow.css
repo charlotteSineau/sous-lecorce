@@ -584,6 +584,9 @@ width: 80%; /* Largeur de 80% de la page */
 
 /* PAGE BOUTIQUE */
 
+
+
+
 .formats {
   width: 85%;
   margin: 0 auto;
@@ -594,7 +597,7 @@ width: 80%; /* Largeur de 80% de la page */
 }
 
 .formats img {
-  max-width: 50%;
+  width: 50%;
 }
 /* Contrôles format & ajout sur chaque photo */
 .bloc-img {
@@ -1581,7 +1584,25 @@ max-height: 600px;
 }
 
 @media screen and (max-width: 767px) {
+  .formats {
+    margin-top: 80px;
+  }
+  .formats div {
+    display: flex;
+    flex-direction: column;
+    font-size: 15px;
+    line-height: 20px;
+  }
 
+  .formats img {
+    width: 90%;
+  }
+
+  .gallery-wrapper-4
+ {
+  display: flex;
+  flex-direction: column;
+ }
   .section-docu {
     display: flex;
     flex-direction: column;
