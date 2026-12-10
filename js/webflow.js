@@ -252,7 +252,7 @@ function getPaperStyleConfig(formatLabel) {
     modal.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;background:#f7f1de;color:#111;border-bottom:1px solid #d6cfb8;z-index:2;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;flex:1;min-width:240px;">
-          <div id="paper-3d-title" style="font-weight:700;font-size:16px;"></div>
+          <div id="paper-3d-title" style="font-weight:400;font-size:16px;"></div>
           <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;max-width:520px;">
             <label for="paper-3d-select" style="font-size:12px;opacity:0.85;white-space:nowrap;">
               Papier / format :
@@ -593,7 +593,7 @@ console.log("CHECK:", {
       const previewBtn = document.createElement("button");
       previewBtn.type = "button";
       previewBtn.className = "photo-add-btn";
-      previewBtn.style.backgroundColor = "#492616";
+      previewBtn.style.backgroundColor = "#3d2e28";
       previewBtn.textContent = "Aperçu 3D papier";
       previewBtn.addEventListener("click", () => {
         const currentIdx = Number(selectEl.value) || 0;
